@@ -1,6 +1,6 @@
 -- Datos inventados para el modo demo.
 insert into public.rifas (titulo, premio, descripcion, total, precio, abono_minimo, tasa_bs, horas_apartado, max_por_cliente, fecha_sorteo, loteria, whatsapp, estado)
-values ('La rifa del carro', 'Un carro, listo para rodar', 'Un solo premio y un solo ganador. El número sale de la lotería, a la vista de todos.',
+values ('Gánate el Corsa', 'Chevrolet Corsa 1.6 azul', 'Un solo premio y un solo ganador. El número sale de la lotería, a la vista de todos.',
   1000, 10, 2, null, 24, 30, date_trunc('day', now()) + interval '45 days 23 hours', 'Resultado de la lotería que indique el organizador', '', 'activa');
 insert into public.metodos_pago (nombre, detalle, orden) values
   ('Pago móvil', E'Banco: (por configurar)\nTeléfono: (por configurar)\nCédula: (por configurar)', 1),

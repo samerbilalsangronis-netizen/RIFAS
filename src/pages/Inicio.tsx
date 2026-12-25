@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react'
 import { useNavigate } from 'react-router'
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react'
 import { Shuffle, X } from 'lucide-react'
-import { VIDEO_INTRO } from '../config'
+import { FOTOS, VIDEO_INTRO } from '../config'
 import { esDemo, rpc } from '../lib/api'
 import { useAccion, useAviso, useRpc, useSesion } from '../lib/hooks'
 import type { Rifa, Tomado } from '../lib/tipos'
@@ -35,14 +35,14 @@ function Portada({ rifa, muestra }: { rifa: Rifa; muestra: string }) {
   const libres = rifa.total - rifa.tomados
   return <section className={`relative min-h-[560px] ${esDemo ? 'h-[calc(100svh-3.6rem)] sm:h-[calc(100svh-2.2rem)]' : 'h-[100svh]'} overflow-hidden bg-asfalto text-white`}>
     {VIDEO_INTRO
-      ? <video className="absolute inset-0 size-full object-cover" src={vertical ? VIDEO_INTRO.vertical : VIDEO_INTRO.ancho} poster={vertical ? VIDEO_INTRO.posterVertical : VIDEO_INTRO.posterAncho} autoPlay={!quieto} muted loop playsInline aria-hidden />
+      ? <video className={`absolute inset-0 size-full origin-[0%_35%] object-cover transition-transform duration-1000 ease-out ${intro ? '' : 'lg:scale-[1.38]'}`} src={vertical ? VIDEO_INTRO.vertical : VIDEO_INTRO.ancho} poster={vertical ? VIDEO_INTRO.posterVertical : VIDEO_INTRO.posterAncho} autoPlay={!quieto} muted loop playsInline aria-hidden />
       : <Carretera />}
     <Cabecera sobre oculta={intro} />
     <AnimatePresence>
       {intro && <motion.div key="intro" className="absolute inset-0 z-20" exit={{ opacity: 0 }} transition={{ delay: .45, duration: .01 }}>
-        <motion.div className="absolute inset-0 grid place-items-center" exit={{ x: '-120%', skewX: 14 }} transition={{ duration: .4, ease: 'easeIn' }}>
+        <motion.div className="absolute inset-0 grid place-items-center content-end pb-[max(7rem,16svh)] sm:justify-items-start sm:pb-24 sm:pl-[6vw]" exit={{ x: '-120%', skewX: 14 }} transition={{ duration: .4, ease: 'easeIn' }}>
           <motion.div initial={{ scale: .5, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={{ duration: .7, ease: [.2, .8, .2, 1] }} aria-hidden>
-            <Placa className="text-[min(38vw,17rem)] shadow-[0_.06em_0_rgb(0_0_0/.5)]">{muestra.split('').map((c, i) => <Rodillo key={i} cifra={c} i={i} />)}</Placa>
+            <Placa className="text-[min(34vw,13rem)] shadow-[0_.06em_0_rgb(0_0_0/.5)]">{muestra.split('').map((c, i) => <Rodillo key={i} cifra={c} i={i} />)}</Placa>
           </motion.div>
         </motion.div>
         {/* Barrido de señal de curva: tapa la pantalla y revela la portada */}
@@ -51,10 +51,12 @@ function Portada({ rifa, muestra }: { rifa: Rifa; muestra: string }) {
       </motion.div>}
     </AnimatePresence>
     {!intro && <>
-      <div className="absolute inset-x-0 bottom-0 h-4/5 bg-gradient-to-t from-asfalto via-asfalto/70 to-transparent" />
+      <div className="absolute inset-x-0 bottom-0 h-3/5 bg-gradient-to-t from-asfalto via-asfalto/75 to-transparent sm:h-1/2" />
+      <div className="absolute inset-x-0 top-0 h-36 bg-gradient-to-b from-asfalto/85 to-transparent" />
+      <div className="absolute inset-y-0 left-0 w-2/3 bg-gradient-to-r from-asfalto/75 to-transparent max-sm:hidden" />
       <motion.div className="absolute inset-x-0 bottom-0" initial={quieto ? false : { x: 160, skewX: -10, opacity: 0 }} animate={{ x: 0, skewX: 0, opacity: 1 }} transition={{ duration: .7, delay: .15, ease: [.15, .9, .2, 1] }}>
         <div className="mx-auto max-w-7xl px-4 pb-8 sm:px-8 sm:pb-12">
-          <h1 className="titular max-w-[9ch] text-[clamp(4.2rem,17vw,11.5rem)] text-senal">{rifa.titulo}</h1>
+          <h1 className="titular max-w-[9ch] text-[clamp(4.2rem,17vw,9rem)] lg:text-[min(9.6vw,18svh,10rem)] text-senal">{rifa.titulo}</h1>
           <p className="mt-4 max-w-[34ch] text-xl sm:text-2xl">{rifa.premio}. {rifa.total.toLocaleString('es-VE')} números, un ganador.</p>
           <div className="mt-6 flex flex-wrap items-center gap-x-8 gap-y-5">
             <a href="#numeros" className="btn btn-senal !min-h-14 !px-8 !text-2xl">{rifa.estado === 'activa' ? 'Elegir mi número' : 'Ver los números'}</a>
@@ -83,6 +85,7 @@ export default function Inicio() {
       {rifa.estado === 'activa' && tomados && <Franja rifa={rifa} tomados={tomados} />}
       {rifa.estado === 'sorteada' && rifa.ganador !== null && <section className="bg-via px-4 py-16 text-center text-white"><h2 className="titular text-6xl">Número ganador</h2><Placa className="mt-6 text-[min(40vw,14rem)]">{placa(rifa.ganador, rifa.total)}</Placa></section>}
       <Selector rifa={rifa} tomados={tomados} recargar={async () => { await Promise.all([recargar(), recargarRifa()]) }} />
+      <Premio rifa={rifa} />
       <Detalles rifa={rifa} />
     </main>
     <Pie>{rifa.whatsapp && <a className="btn btn-senal" href={whatsapp(rifa.whatsapp, 'Hola, tengo una pregunta sobre la rifa.')} target="_blank" rel="noreferrer">Escribir por WhatsApp</a>}</Pie>
@@ -151,7 +154,7 @@ function Selector({ rifa, tomados, recargar }: { rifa: Rifa; tomados?: Tomado[];
             ref={el => { if (g === grupo && el?.parentElement) { const p = el.parentElement; if (el.offsetLeft < p.scrollLeft || el.offsetLeft + el.offsetWidth > p.scrollLeft + p.clientWidth) p.scrollLeft = el.offsetLeft - 60 } }}
             className={`num min-h-11 shrink-0 rounded-md px-3 text-xl transition-colors ${g === grupo ? 'bg-asfalto text-senal' : 'hover:bg-black/10'}`}>{placa(g * 100, rifa.total)}</button>)}
         </div>
-        <ClickSpark sparkColor="#16181a" sparkSize={14} sparkRadius={38} sparkCount={10}><div className="grid grid-cols-5 gap-2 sm:grid-cols-10" aria-busy={!tomados}>
+        <ClickSpark className="!h-auto" sparkColor="#16181a" sparkSize={14} sparkRadius={38} sparkCount={10}><div className="grid grid-cols-5 gap-2 sm:grid-cols-10" aria-busy={!tomados}>
           {Array.from({ length: cuantos }, (_, i) => desde + i).map(x => {
             const t = mapa.get(x), sel = elegidos.includes(x)
             return <button key={x} disabled={!!t || !tomados || !abierta} aria-pressed={sel} aria-label={`${placa(x, rifa.total)}${t ? t[2] ? ', tuyo' : ', vendido' : ''}`} onClick={() => alternar(x)}
@@ -174,6 +177,14 @@ function Selector({ rifa, tomados, recargar }: { rifa: Rifa; tomados?: Tomado[];
         </div></motion.div>}
     </AnimatePresence>
   </section>
+}
+
+function Premio({ rifa }: { rifa: Rifa }) {
+  return <section className="overflow-hidden bg-asfalto py-16 text-white sm:py-24">
+    <h2 className="titular mx-auto max-w-7xl px-4 text-[clamp(3.4rem,10vw,8rem)] sm:px-8">{rifa.premio}</h2>
+    <ul tabIndex={0} aria-label="Fotos del premio" className="mt-9 flex snap-x snap-mandatory gap-3 overflow-x-auto px-4 pb-4 [scrollbar-color:var(--color-senal)_transparent] sm:gap-5 sm:px-[max(2rem,calc((100vw-80rem)/2+2rem))]">
+      {FOTOS.map(f => <li key={f.src} className="w-[74vw] max-w-[25rem] shrink-0 snap-center"><img src={f.src} alt={f.alt} width={1079} height={1920} loading="lazy" decoding="async" className="aspect-[4/5] w-full rounded-lg object-cover object-[50%_78%]" /></li>)}
+    </ul></section>
 }
 
 function Detalles({ rifa }: { rifa: Rifa }) {

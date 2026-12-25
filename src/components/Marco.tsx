@@ -1,9 +1,10 @@
 import type { ReactNode } from 'react'
 import { Link } from 'react-router'
+import { MARCA } from '../config'
 import { useSesion } from '../lib/hooks'
 
 export const Marca = () => <span className="flex items-center gap-2"><svg viewBox="0 0 64 64" className="size-9" aria-hidden><rect width="64" height="64" rx="8" fill="#fc0" /><path d="M14 10h16l20 22-20 22H14l20-22z" fill="#16181a" /></svg>
-  <span className="titular text-2xl">La rifa</span></span>
+  <span className="titular text-2xl">{MARCA}</span></span>
 
 export function Cabecera({ sobre = false, oculta = false }: { sobre?: boolean; oculta?: boolean }) {
   const { listo, perfil, uid, pedirAcceso, salir } = useSesion()

@@ -6,7 +6,7 @@ import { llamar } from './motor'
 import type { Api } from './api'
 
 export async function crearDemo(): Promise<Api> {
-  const db = await PGlite.create('idb://rifa-demo-1')
+  const db = await PGlite.create('idb://rifa-demo-2')
   const listo = await db.query<{ ok: boolean }>(`select to_regclass('public.rifas') is not null ok`)
   if (!listo.rows[0].ok) await db.transaction(async tx => { await tx.exec(base); await tx.exec(esquema); await tx.exec(datos) })
 
