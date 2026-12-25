@@ -6,6 +6,7 @@ import { useAccion, useAviso, useRpc, useSesion } from '../lib/hooks'
 import type { Metodo, MiBoleto, Pago, Rifa } from '../lib/tipos'
 import { bs, dinero, falta, fecha, placa, prepararComprobante, whatsapp } from '../lib/util'
 import { Cabecera } from '../components/Marco'
+import { DialogoRecibo } from '../components/Recibo'
 import { Barra, Campo, Cargando, Dialogo, Placa } from '../components/ui'
 
 const saldo = (b: MiBoleto) => +(b.precio - b.abonado - b.en_revision).toFixed(2)
@@ -17,6 +18,7 @@ export default function MisBoletos() {
   const { data: rifa } = useRpc<Rifa | null>('rifa_actual')
   const lugar = useLocation(), ir = useNavigate()
   const [pagando, setPagando] = useState<{ rifa: string; nums: number[] } | null>(null)
+  const [recibo, setRecibo] = useState('')
   const { ocupado, correr } = useAccion()
   // Al venir de apartar, el pago se abre solo con esos números.
   useEffect(() => {
@@ -46,24 +48,27 @@ export default function MisBoletos() {
             </div></div>
           <ul className="grid gap-4 md:grid-cols-2">{g.map(b => {
             const pagado = b.abonado >= b.precio, gano = b.ganador === b.numero
+            const ultimo = b.abonado > 0 ? pagos?.find(p => p.rifa_id === b.rifa_id && p.estado === 'aprobado' && p.numeros?.includes(b.numero)) : undefined
             return <li key={b.numero} className={`flex items-center gap-5 rounded-lg p-4 ${gano ? 'bg-senal' : 'bg-niebla'}`}>
               <Placa className="shrink-0 text-6xl">{placa(b.numero, b.total)}</Placa>
               <div className="min-w-0 flex-1">
                 <p className="font-bold">{gano ? '¡Número ganador!' : pagado ? 'Pagado' : b.en_revision > 0 ? 'Pago en revisión' : b.abonado > 0 ? 'Abonado' : b.vence ? `Apartado, vence en ${falta(b.vence)}` : 'Apartado'}</p>
                 <div className="my-2"><Barra pagado={b.abonado} revision={b.en_revision} total={b.precio} /></div>
                 <p className="text-[15px]">{dinero(b.abonado)} de {dinero(b.precio)}{b.en_revision > 0 && ` · ${dinero(b.en_revision)} por aprobar`}</p>
-                {abierta && <div className="mt-1 flex gap-4 text-[15px] font-semibold">
-                  {saldo(b) > 0 && <button className="min-h-11 underline underline-offset-4" onClick={() => setPagando({ rifa: b.rifa_id, nums: [b.numero] })}>Abonar a este</button>}
-                  {b.abonado === 0 && b.en_revision === 0 && <button className="min-h-11 text-gris underline underline-offset-4" disabled={ocupado} onClick={() => confirm(`¿Soltar el ${placa(b.numero, b.total)}? Cualquiera podrá tomarlo.`) && correr(() => rpc('soltar', { p_rifa: b.rifa_id, p_numero: b.numero }), 'Número soltado.').then(todo)}>Soltar</button>}
-                </div>}
+                <div className="mt-1 flex flex-wrap gap-x-4 text-[15px] font-semibold">
+                  {ultimo && <button className="min-h-11 underline underline-offset-4" onClick={() => setRecibo(ultimo.id)}>Ver recibo</button>}
+                  {abierta && saldo(b) > 0 && <button className="min-h-11 underline underline-offset-4" onClick={() => setPagando({ rifa: b.rifa_id, nums: [b.numero] })}>Abonar a este</button>}
+                  {abierta && b.abonado === 0 && b.en_revision === 0 && <button className="min-h-11 text-gris underline underline-offset-4" disabled={ocupado} onClick={() => confirm(`¿Soltar el ${placa(b.numero, b.total)}? Cualquiera podrá tomarlo.`) && correr(() => rpc('soltar', { p_rifa: b.rifa_id, p_numero: b.numero }), 'Número soltado.').then(todo)}>Soltar</button>}
+                </div>
               </div></li>
           })}</ul></section>
       })}
     {!!pagos?.length && <section className="mt-14"><h2 className="titular mb-4 text-5xl">Mis pagos</h2>
       <ul className="divide-y divide-[#cfd4d8] border-y border-[#cfd4d8]">{pagos.map(p => <li key={p.id} className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1 py-4">
         <p><b className="num text-2xl">{dinero(p.monto)}</b> · {p.metodo} · {(p.numeros ?? []).map(n => placa(n, p.total)).join(', ')}<span className="block text-[15px] text-gris">{fecha(p.creado)}</span></p>
-        <p className={`font-bold ${p.estado === 'aprobado' ? 'text-via' : p.estado === 'rechazado' ? 'text-freno' : ''}`}>{{ pendiente: 'En revisión', aprobado: 'Aprobado', rechazado: 'Rechazado' }[p.estado]}{p.motivo && <span className="block text-[15px] font-normal">{p.motivo}</span>}</p></li>)}</ul></section>}
+        <p className={`font-bold ${p.estado === 'aprobado' ? 'text-via' : p.estado === 'rechazado' ? 'text-freno' : ''}`}>{{ pendiente: 'En revisión', aprobado: 'Aprobado', rechazado: 'Rechazado' }[p.estado]}{p.motivo && <span className="block text-[15px] font-normal">{p.motivo}</span>}{p.estado === 'aprobado' && <button className="ml-4 min-h-11 font-semibold text-asfalto underline underline-offset-4" onClick={() => setRecibo(p.id)}>Ver recibo</button>}</p></li>)}</ul></section>}
     </main>
+    {recibo && <DialogoRecibo pago={recibo} cerrar={() => setRecibo('')} />}
     {pagando && boletos && <Pagar boletos={boletos.filter(b => b.rifa_id === pagando.rifa && saldo(b) > 0)} iniciales={pagando.nums} rifa={rifa?.id === pagando.rifa ? rifa : null} cerrar={() => setPagando(null)} listo={todo} />}
   </>
 }

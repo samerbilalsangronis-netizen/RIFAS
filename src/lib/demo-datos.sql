@@ -22,6 +22,8 @@ do $$ declare b record; v uuid; begin
     returning id into v;
     insert into public.pago_boletos values (v, b.numero, b.abonado);
   end loop;
+  update public.pagos p set recibo = x.n from (select id, row_number() over (order by creado, id) n from public.pagos) x where x.id = p.id;
+  perform setval('privado.recibos', (select max(recibo) from public.pagos));
   for b in select * from public.boletos where abonado = 4 order by numero limit 5 loop
     insert into public.pagos (rifa_id, cliente_id, monto, metodo, referencia, comprobante)
     values (b.rifa_id, b.cliente_id, 6, 'Pago móvil', lpad(((b.numero * 104729) % 1000000)::text, 6, '0'), 'demo/ejemplo') returning id into v;

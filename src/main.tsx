@@ -14,6 +14,7 @@ import { Cabecera } from './components/Marco'
 import { Cargando } from './components/ui'
 import Inicio from './pages/Inicio'
 const MisBoletos = lazy(() => import('./pages/MisBoletos'))
+const Recibo = lazy(() => import('./pages/Recibo'))
 const Clave = lazy(() => import('./pages/Clave'))
 const Panel = lazy(() => import('./pages/admin/Panel'))
 
@@ -34,6 +35,7 @@ function App() {
     <Suspense fallback={<Cargando />}><Routes>
       <Route path="/" element={<Inicio />} />
       <Route path="/mis-boletos" element={<Protegida><MisBoletos /></Protegida>} />
+      <Route path="/recibo/:id" element={<Recibo />} />
       <Route path="/clave" element={<Protegida><Clave /></Protegida>} />
       <Route path="/panel/:seccion?" element={<Protegida admin><Panel /></Protegida>} />
       <Route path="*" element={<Aviso titulo="Curva equivocada"><p className="mb-6">Esta página no existe.</p><Link className="btn btn-negro" to="/">Volver al inicio</Link></Aviso>} />

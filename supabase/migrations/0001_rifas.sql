@@ -76,7 +76,8 @@ create table public.pagos (
   origen      text not null default 'web' check (origen in ('web','panel')),
   creado      timestamptz not null default now(),
   revisado    timestamptz,
-  revisado_por uuid
+  revisado_por uuid,
+  recibo      bigint unique           -- se numera al aprobarse
 );
 create index on public.pagos (rifa_id, estado, creado desc);
 create index on public.pagos (cliente_id);
@@ -113,6 +114,7 @@ alter table public.eventos      enable row level security;
 -- ───────────────────────── Ayudantes (privados) ─────────────────────────
 
 create schema if not exists privado;
+create sequence privado.recibos;
 
 create function privado.es_admin() returns boolean
 language sql stable security definer set search_path = '' as $$
@@ -220,6 +222,7 @@ language sql security definer set search_path = '' as $$
   update public.boletos b set abonado = b.abonado + pb.monto, vence = null
   from public.pago_boletos pb join public.pagos p on p.id = pb.pago_id
   where p.id = p_pago and b.rifa_id = p.rifa_id and b.numero = pb.numero;
+  update public.pagos set recibo = nextval('privado.recibos') where id = p_pago;
 $$;
 
 -- Alta automática del cliente cuando se registra en la web.
@@ -374,6 +377,23 @@ begin
   return v_id;
 end $$;
 
+-- Recibo de un pago aprobado. Lo abre cualquiera que tenga el enlace (el QR del recibo),
+-- por eso no lleva teléfono, cédula ni referencia. El saldo es el que quedó con ese pago.
+create function public.recibo(p_pago uuid) returns jsonb
+language sql stable security definer set search_path = '' as $$
+  select jsonb_build_object('id', p.id, 'recibo', p.recibo, 'monto', p.monto, 'metodo', p.metodo, 'fecha', p.revisado, 'nombre', c.nombre,
+    'rifa', r.titulo, 'premio', r.premio, 'total', r.total, 'fecha_sorteo', r.fecha_sorteo, 'loteria', r.loteria,
+    'numeros', (select jsonb_agg(jsonb_build_object('numero', pb.numero, 'monto', pb.monto, 'vigente', b.numero is not null,
+        'saldo', b.precio - (select sum(x.monto) from public.pago_boletos x join public.pagos q on q.id = x.pago_id
+          where q.rifa_id = p.rifa_id and q.cliente_id = p.cliente_id and x.numero = pb.numero
+            and q.estado = 'aprobado' and q.recibo <= p.recibo and q.creado >= b.creado)) order by pb.numero)
+      from public.pago_boletos pb
+      left join public.boletos b on b.rifa_id = p.rifa_id and b.numero = pb.numero and b.cliente_id = p.cliente_id and b.creado <= p.creado
+      where pb.pago_id = p.id))
+  from public.pagos p join public.rifas r on r.id = p.rifa_id join public.clientes c on c.id = p.cliente_id
+  where p.id = p_pago and p.estado = 'aprobado';
+$$;
+
 -- ───────────────────────── Administrador ─────────────────────────
 
 create function public.admin_rifas() returns jsonb
@@ -491,7 +511,7 @@ end $$;
 
 -- Venta directa a quien no compra por la página.
 create function public.admin_vender(p_rifa uuid, p_numeros int[], p_cliente uuid, p_nombre text, p_telefono text, p_cedula text,
-  p_monto numeric, p_metodo text, p_referencia text) returns void
+  p_monto numeric, p_metodo text, p_referencia text) returns uuid
 language plpgsql security definer set search_path = '' as $$
 declare r public.rifas; v_c uuid := p_cliente; v_pago uuid; v_nombre text;
 begin
@@ -514,6 +534,7 @@ begin
     perform privado.aplicar(v_pago);
   end if;
   perform privado.evento(r.id, 'venta', 'Venta en panel a ' || v_nombre || ': ' || privado.lista(r.id, p_numeros));
+  return v_pago; -- null si solo apartó
 end $$;
 
 create function public.admin_abonar(p_rifa uuid, p_numero int, p_monto numeric, p_metodo text, p_referencia text) returns void
@@ -620,7 +641,7 @@ end $$;
 
 revoke execute on all functions in schema public from public, anon, authenticated;
 revoke all on schema privado from public, anon, authenticated;
-grant execute on function public.rifa_actual(), public.numeros_tomados(uuid) to anon, authenticated;
+grant execute on function public.rifa_actual(), public.numeros_tomados(uuid), public.recibo(uuid) to anon, authenticated;
 grant execute on function
   public.mi_perfil(), public.guardar_perfil(text, text, text), public.metodos(),
   public.apartar(uuid, int[]), public.soltar(uuid, int), public.mis_boletos(), public.mis_pagos(),

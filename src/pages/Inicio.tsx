@@ -223,7 +223,7 @@ function Detalles({ rifa }: { rifa: Rifa }) {
         <dl className="mt-6 divide-y-2 divide-asfalto border-y-2 border-asfalto">
           {[['Lo apartas', `El número queda a tu nombre al instante. Tienes ${rifa.horas_apartado} horas para enviar el primer pago; si no, vuelve a la venta.`],
             ['Pagas completo o abonas', `Puedes abonar desde ${dinero(rifa.abono_minimo)}, las veces que quieras, a cualquiera de tus números.`],
-            ['Envías el comprobante', 'Subes la foto o el PDF en "Mis números". El organizador lo revisa y ahí mismo ves cuando queda aprobado.']].map(([t, d]) =>
+            ['Envías el comprobante', 'Subes la foto o el PDF en "Mis números". El organizador lo revisa y, cuando lo aprueba, ahí mismo te queda tu recibo.']].map(([t, d]) =>
             <div key={t} className="grid gap-1 py-5 sm:grid-cols-[13rem_1fr] sm:gap-6"><dt className="num text-2xl leading-tight">{t}</dt><dd>{d}</dd></div>)}
         </dl>
       </div>

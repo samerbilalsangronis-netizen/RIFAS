@@ -31,6 +31,7 @@ Modo demo: `cliente@demo.com` o `admin@demo.com`, clave `demo1234`. Los datos vi
 - Un número solo puede tener un dueño: lo garantiza la clave primaria `(rifa, número)`, no la pantalla.
 - Un apartado sin pago vence a las horas configuradas y vuelve a la venta. Con pago en revisión o abono, ya no vence.
 - Si se rechaza un pago, el cliente recupera el plazo completo.
+- Cada pago aprobado genera un recibo numerado. Su QR abre `/recibo/…`, que muestra los datos reales del pago a quien tenga el enlace (sin teléfono, cédula ni referencia).
 - Los clientes nunca ven de quién es un número ajeno.
 - Al registrar el ganador la rifa queda congelada.
 

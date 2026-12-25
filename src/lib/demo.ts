@@ -8,7 +8,7 @@ import type { Api } from './api'
 export async function crearDemo(): Promise<Api> {
   // Hay navegadores que no dejan guardar datos (modo incógnito, vista previa): ahí la demo vive en memoria.
   const opciones = import.meta.env.MODE === 'previa' ? { fsBundle: new Blob([Uint8Array.from(atob((await import('virtual:pglite-data')).default), c => c.charCodeAt(0))]) } : {}
-  const db = await PGlite.create('idb://rifa-demo-3', opciones).catch(() => PGlite.create(opciones))
+  const db = await PGlite.create('idb://rifa-demo-4', opciones).catch(() => PGlite.create(opciones))
   const listo = await db.query<{ ok: boolean }>(`select to_regclass('public.rifas') is not null ok`)
   if (!listo.rows[0].ok) await db.transaction(async tx => { await tx.exec(base); await tx.exec(esquema); await tx.exec(datos) })
 
