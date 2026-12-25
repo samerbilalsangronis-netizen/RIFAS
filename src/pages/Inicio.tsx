@@ -23,7 +23,8 @@ function Rodillo({ cifra, i }: { cifra: string; i: number }) {
     </motion.span></span>
 }
 
-function Portada({ rifa, muestra }: { rifa: Rifa; muestra: string }) {
+/** Se muestra de inmediato; `rifa` llega después y completa el precio y los disponibles. */
+function Portada({ rifa, muestra }: { rifa?: Rifa; muestra: string }) {
   const quieto = useReducedMotion()
   const [intro, setIntro] = useState(() => !quieto && !location.hash && !sessionStorage.getItem('intro-vista'))
   useEffect(() => {
@@ -32,10 +33,9 @@ function Portada({ rifa, muestra }: { rifa: Rifa; muestra: string }) {
     return () => { clearTimeout(t); document.body.style.overflow = ''; sessionStorage.setItem('intro-vista', '1') }
   }, [intro])
   const vertical = matchMedia('(orientation: portrait)').matches
-  const libres = rifa.total - rifa.tomados
   return <section className={`relative min-h-[560px] ${esDemo ? 'h-[calc(100svh-3.6rem)] sm:h-[calc(100svh-2.2rem)]' : 'h-[100svh]'} overflow-hidden bg-asfalto text-white`}>
     {VIDEO_INTRO
-      ? <video className={`absolute inset-0 size-full origin-[0%_35%] object-cover transition-transform duration-1000 ease-out ${intro ? '' : 'lg:scale-[1.38]'}`} src={vertical ? VIDEO_INTRO.vertical : VIDEO_INTRO.ancho} poster={vertical ? VIDEO_INTRO.posterVertical : VIDEO_INTRO.posterAncho} autoPlay={!quieto} muted loop playsInline aria-hidden />
+      ? <video className={`absolute inset-0 size-full object-cover transition-transform duration-1000 ease-out ${intro ? '' : 'lg:translate-x-[17%]'}`} src={vertical ? VIDEO_INTRO.vertical : VIDEO_INTRO.ancho} poster={vertical ? VIDEO_INTRO.posterVertical : VIDEO_INTRO.posterAncho} autoPlay={!quieto} muted loop playsInline aria-hidden />
       : <Carretera />}
     <Cabecera sobre oculta={intro} />
     <AnimatePresence>
@@ -53,14 +53,14 @@ function Portada({ rifa, muestra }: { rifa: Rifa; muestra: string }) {
     {!intro && <>
       <div className="absolute inset-x-0 bottom-0 h-3/5 bg-gradient-to-t from-asfalto via-asfalto/75 to-transparent sm:h-1/2" />
       <div className="absolute inset-x-0 top-0 h-36 bg-gradient-to-b from-asfalto/85 to-transparent" />
-      <div className="absolute inset-y-0 left-0 w-2/3 bg-gradient-to-r from-asfalto/75 to-transparent max-sm:hidden" />
+      <div className="absolute inset-y-0 left-0 w-2/3 bg-gradient-to-r from-asfalto/75 to-transparent max-sm:hidden lg:w-full lg:from-asfalto lg:from-[17%] lg:to-[50%]" />
       <motion.div className="absolute inset-x-0 bottom-0" initial={quieto ? false : { x: 160, skewX: -10, opacity: 0 }} animate={{ x: 0, skewX: 0, opacity: 1 }} transition={{ duration: .7, delay: .15, ease: [.15, .9, .2, 1] }}>
         <div className="mx-auto max-w-7xl px-4 pb-8 sm:px-8 sm:pb-12">
-          <h1 className="titular max-w-[10ch] text-[clamp(4.2rem,17vw,9rem)] lg:text-[min(9.6vw,18svh,10rem)] text-senal">{rifa.titulo}</h1>
-          <p className="mt-4 max-w-[34ch] text-xl sm:text-2xl">{rifa.premio}. {rifa.total.toLocaleString('es-VE')} números, un ganador.</p>
+          <h1 className="titular max-w-[10ch] text-[clamp(4.2rem,17vw,9rem)] lg:text-[min(9.6vw,18svh,10rem)] text-senal">{rifa?.titulo ?? `Gánate ${CARRO}`}</h1>
+          <p className="mt-4 min-h-[3.4em] max-w-[34ch] text-xl sm:text-2xl">{rifa && `${rifa.premio}. ${rifa.total.toLocaleString('es-VE')} números, un ganador.`}</p>
           <div className="mt-6 flex flex-wrap items-center gap-x-8 gap-y-5">
-            <a href="#numeros" className="btn btn-senal !min-h-14 !px-8 !text-2xl">{rifa.estado === 'activa' ? 'Elegir mi número' : 'Ver los números'}</a>
-            <p className="num text-2xl">{dinero(rifa.precio)} cada uno{rifa.estado === 'activa' && <span className="text-senal"> · quedan {libres.toLocaleString('es-VE')}</span>}</p>
+            <a href="#numeros" className="btn btn-senal !min-h-14 !px-8 !text-2xl">{!rifa || rifa.estado === 'activa' ? 'Elegir mi número' : 'Ver los números'}</a>
+            <p className="num min-h-[1.5em] text-2xl max-sm:w-full">{rifa && <>{dinero(rifa.precio)} cada uno{rifa.estado === 'activa' && <span className="text-senal"> · quedan {(rifa.total - rifa.tomados).toLocaleString('es-VE')}</span>}</>}</p>
           </div>
         </div>
       </motion.div></>}
@@ -72,24 +72,23 @@ export default function Inicio() {
   const { data: tomados, recargar } = useRpc<Tomado[]>(rifa ? 'numeros_tomados' : null, { p_rifa: rifa?.id }, 15000)
   const { uid } = useSesion()
   useEffect(() => { void recargar() }, [uid, recargar])
-  const muestra = useRef('')
+  const [muestra] = useState(() => placa(Math.floor(Math.random() * 1000), 1000))
   const hayRifa = !!rifa
   useEffect(() => { if (hayRifa && location.hash === '#numeros') document.getElementById('numeros')?.scrollIntoView({ behavior: 'instant' }) }, [hayRifa])
   if (error && !rifa) return <><Cabecera /><main className="mx-auto max-w-xl px-4 py-24"><h1 className="titular mb-4 text-6xl">No pudimos cargar la rifa</h1><p role="alert" className="mb-6">{error}</p><button className="btn btn-negro" onClick={recargarRifa}>Intentar de nuevo</button></main></>
-  if (rifa === undefined) return <div className="min-h-[100svh] bg-asfalto"><Cargando /></div>
-  if (!rifa) return <><Cabecera /><main className="mx-auto max-w-xl px-4 py-24"><h1 className="titular mb-4 text-6xl">Pronto arrancamos</h1><p>Todavía no hay una rifa a la venta. Vuelve en unos días.</p></main></>
-  if (!muestra.current) muestra.current = placa(Math.floor(Math.random() * rifa.total), rifa.total)
+  if (rifa === null) return <><Cabecera /><main className="mx-auto max-w-xl px-4 py-24"><h1 className="titular mb-4 text-6xl">Pronto arrancamos</h1><p>Todavía no hay una rifa a la venta. Vuelve en unos días.</p></main></>
   return <>
     <main>
-      <Portada rifa={rifa} muestra={muestra.current} />
+      <Portada rifa={rifa} muestra={muestra} />
+      {!rifa ? <section id="numeros" className="min-h-[60svh] bg-senal"><Cargando /></section> : <>
       {rifa.estado === 'activa' && tomados && <Franja rifa={rifa} tomados={tomados} />}
       {rifa.estado === 'sorteada' && rifa.ganador !== null && <section className="bg-via px-4 py-16 text-center text-white"><h2 className="titular text-6xl">Número ganador</h2><Placa className="mt-6 text-[min(40vw,14rem)]">{placa(rifa.ganador, rifa.total)}</Placa></section>}
       <Selector rifa={rifa} tomados={tomados} recargar={async () => { await Promise.all([recargar(), recargarRifa()]) }} />
       <Premio rifa={rifa} />
       <Sonido />
-      <Detalles rifa={rifa} />
+      <Detalles rifa={rifa} /></>}
     </main>
-    <Pie>{rifa.whatsapp && <a className="btn btn-senal" href={whatsapp(rifa.whatsapp, 'Hola, tengo una pregunta sobre la rifa.')} target="_blank" rel="noreferrer">Escribir por WhatsApp</a>}</Pie>
+    <Pie>{rifa?.whatsapp && <a className="btn btn-senal" href={whatsapp(rifa.whatsapp, 'Hola, tengo una pregunta sobre la rifa.')} target="_blank" rel="noreferrer">Escribir por WhatsApp</a>}</Pie>
   </>
 }
 
