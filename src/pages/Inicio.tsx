@@ -88,7 +88,7 @@ export default function Inicio() {
       <Sonido />
       <Detalles rifa={rifa} /></>}
     </main>
-    <Pie>{rifa?.whatsapp && <a className="btn btn-senal" href={whatsapp(rifa.whatsapp, 'Hola, tengo una pregunta sobre la rifa.')} target="_blank" rel="noreferrer">Escribir por WhatsApp</a>}</Pie>
+    <Pie>{rifa?.permiso && <p>Autorizada por CONALOT, permiso N.º {rifa.permiso}</p>}{rifa?.whatsapp && <a className="btn btn-senal" href={whatsapp(rifa.whatsapp, 'Hola, tengo una pregunta sobre la rifa.')} target="_blank" rel="noreferrer">Escribir por WhatsApp</a>}</Pie>
   </>
 }
 

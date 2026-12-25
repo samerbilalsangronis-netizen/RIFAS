@@ -17,7 +17,7 @@ const vender = (u: string, nums: number[], monto: number) => llamar(db, u, 'admi
 
 beforeEach(async () => {
   db = await PGlite.create()
-  await db.exec(leer('src/lib/demo-auth.sql')); await db.exec(leer('supabase/migrations/0001_rifas.sql')); await db.exec(leer('supabase/migrations/0003_copias.sql'))
+  await db.exec(leer('src/lib/demo-auth.sql')); await db.exec(leer('supabase/migrations/0001_rifas.sql')); await db.exec(leer('supabase/migrations/0003_copias.sql')); await db.exec(leer('supabase/migrations/0004_permiso.sql'))
   ana = await usuario('ana@x.com', 'Ana'); beto = await usuario('beto@x.com', 'Beto'); admin = await usuario('admin@x.com', 'Jefe')
   await db.query('insert into admins (user_id) values ($1)', [admin])
   rifa = await llamar(db, admin, 'admin_guardar_rifa', { p: { titulo: 'Carro', premio: 'Carro', total: 1000, precio: 10, abono_minimo: 2, horas_apartado: 24, max_por_cliente: 5, estado: 'activa' } })
@@ -128,6 +128,16 @@ test('recibos: solo de pagos aprobados, numerados, con el saldo de ese momento y
   expect((await ver(a)).numeros[0].vigente).toBe(false)
   const r = await pagar(ana, [await apartar(ana, [50]).then(() => 50)], 10); await revisar(r, false)
   expect(await ver(r)).toBeNull()
+})
+test('el permiso solo aparece cuando el dueño lo escribe', async () => {
+  const guardar = (extra: object) => llamar(db, admin, 'admin_guardar_rifa', { p: { id: rifa, titulo: 'Carro', premio: 'Carro', total: 1000, precio: 10, abono_minimo: 2, horas_apartado: 24, max_por_cliente: 5, estado: 'activa', ...extra } })
+  const id = await vender(admin, [1], 10)
+  expect(await llamar(db, null, 'rifa_actual')).toMatchObject({ permiso: '' })
+  await guardar({ permiso: ' AB-1 ' })
+  expect(await llamar(db, null, 'rifa_actual')).toMatchObject({ permiso: 'AB-1' })
+  expect(await llamar(db, null, 'recibo', { p_pago: id })).toMatchObject({ permiso: 'AB-1', recibo: 1 })
+  await guardar({})
+  expect(await llamar(db, null, 'rifa_actual')).toMatchObject({ permiso: 'AB-1' })
 })
 test('la copia trae todo y recuerda cuándo se hizo', async () => {
   await apartar(ana, [976]); const id = await pagar(ana, [976], 4); await revisar(id, true)

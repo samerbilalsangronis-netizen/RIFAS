@@ -16,7 +16,7 @@ Modo demo: `cliente@demo.com` o `admin@demo.com`, clave `demo1234`. Los datos vi
 
 ## Publicar
 
-1. **Supabase**: crea un proyecto vacío. En *SQL Editor* ejecuta, en orden, `supabase/migrations/0001_rifas.sql`, `0002_comprobantes.sql` y `0003_copias.sql`.
+1. **Supabase**: crea un proyecto vacío. En *SQL Editor* ejecuta, en orden, `supabase/migrations/0001_rifas.sql`, `0002_comprobantes.sql`, `0003_copias.sql` y `0004_permiso.sql`.
 2. **AWS Amplify**: en la consola crea una app desde GitHub y elige este repo y su rama. `amplify.jsonc` ya trae los comandos, la carpeta y la regla de direcciones. En las variables de entorno de *production* agrega `VITE_SUPABASE_URL` y `VITE_SUPABASE_ANON_KEY` (Supabase → *Settings → API*) y vuelve a publicar.
    - Nunca pongas la llave `service_role`, ni ningún secreto con el prefijo `VITE_`: todo lo que lleva ese prefijo queda visible para quien abra la página.
    - Sin esas dos variables la página sale en modo demo, con datos falsos. Compruébalo antes de compartir el enlace.

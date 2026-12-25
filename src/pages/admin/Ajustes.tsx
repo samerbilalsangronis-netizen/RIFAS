@@ -27,6 +27,7 @@ export function Ajustes({ rifa, rifas, refrescar, elegir }: { rifa: Rifa | null;
       <Campo etiqueta="Fecha del sorteo"><input className="campo" name="fecha_sorteo" type="datetime-local" defaultValue={local(r?.fecha_sorteo)} /></Campo>
       <Campo etiqueta="Con qué lotería"><input className="campo" name="loteria" maxLength={120} defaultValue={r?.loteria ?? ''} /></Campo>
       <Campo etiqueta="WhatsApp del organizador" ayuda="Con código: 58414…"><input className="campo" name="whatsapp" type="tel" defaultValue={r?.whatsapp ?? ''} /></Campo>
+      <Campo etiqueta="Número del permiso de CONALOT" ayuda="Cópialo tal como sale en el documento. Se verá en la página y en los recibos. Vacío = no se muestra."><input className="campo" name="permiso" maxLength={60} defaultValue={r?.permiso ?? ''} /></Campo>
       {!cerrada && <button className="btn btn-negro sm:col-span-2 lg:col-span-3" disabled={ocupado}>{nueva ? 'Crear rifa' : 'Guardar cambios'}</button>}</fieldset>{cerrada && <p className="mt-5 font-semibold">Esta rifa ya fue sorteada. Ganó el {placa(r!.ganador!, r!.total)}.</p>}</form>
     {!nueva && <Metodos />}
     {r && (r.estado === 'activa' || r.estado === 'cerrada') && <Ganador rifa={r} refrescar={refrescar} />}

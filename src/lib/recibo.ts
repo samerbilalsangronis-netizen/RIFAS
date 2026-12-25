@@ -24,7 +24,8 @@ export async function dibujarRecibo(r: DatosRecibo, enlace = enlaceRecibo(r.id))
 
   const saldo = saldoRecibo(r)
   const datos: [string, string][] = [['A nombre de', r.nombre], ['Premio', r.premio], ['Forma de pago', r.metodo], ['Fecha del pago', fecha(r.fecha)],
-    ['Sorteo', [r.fecha_sorteo ? fecha(r.fecha_sorteo) : 'Fecha por anunciar', r.loteria].filter(Boolean).join(', ')]]
+    ['Sorteo', [r.fecha_sorteo ? fecha(r.fecha_sorteo) : 'Fecha por anunciar', r.loteria].filter(Boolean).join(', ')],
+    ...(r.permiso ? [['Autorización', `CONALOT, permiso N.º ${r.permiso}`] as [string, string]] : [])]
   const partir = (s: string, ancho: number) => { const l: string[] = []; let a = ''
     for (const p of s.split(/\s+/)) { const n = a ? a + ' ' + p : p; if (x.measureText(n).width > ancho && a) { l.push(a); a = p } else a = n }
     return a ? [...l, a] : l }

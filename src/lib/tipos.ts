@@ -1,5 +1,5 @@
 export interface Rifa { id: string; titulo: string; premio: string; descripcion: string; total: number; precio: number; abono_minimo: number; tasa_bs: number | null
-  horas_apartado: number; max_por_cliente: number; fecha_sorteo: string | null; loteria: string; whatsapp: string; estado: 'borrador' | 'activa' | 'cerrada' | 'sorteada'; ganador: number | null; tomados: number }
+  horas_apartado: number; max_por_cliente: number; fecha_sorteo: string | null; loteria: string; permiso: string; whatsapp: string; estado: 'borrador' | 'activa' | 'cerrada' | 'sorteada'; ganador: number | null; tomados: number }
 /** [número, pagado, es mío] */
 export type Tomado = [number, boolean, boolean]
 export interface Perfil { id: string; nombre: string; telefono: string; cedula: string; correo: string; es_admin: boolean }
@@ -11,7 +11,7 @@ export interface Cliente { id: string; nombre: string; telefono: string; cedula:
 export interface Evento { id: number; tipo: string; texto: string; leido: boolean; creado: string }
 export interface Resumen { total: number; disponibles: number; pagados: number; abonados: number; apartados: number; por_cobrar: number; cobrado: number; en_revision: number; pagos_pendientes: number; sin_leer: number
   por_metodo: { metodo: string; monto: number; pagos: number }[]; por_dia: { dia: string; monto: number }[] }
-export interface DatosRecibo { id: string; recibo: number; monto: number; metodo: string; fecha: string; nombre: string; rifa: string; premio: string; total: number; fecha_sorteo: string | null; loteria: string
+export interface DatosRecibo { id: string; recibo: number; monto: number; metodo: string; fecha: string; nombre: string; rifa: string; premio: string; total: number; fecha_sorteo: string | null; loteria: string; permiso: string
   /** `vigente` es false si el número se liberó después; entonces no hay saldo. */
   numeros: { numero: number; monto: number; saldo: number | null; vigente: boolean }[] }
 /** Tablas tal como están en la base. */

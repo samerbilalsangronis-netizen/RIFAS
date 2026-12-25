@@ -3,15 +3,16 @@ import base from './demo-auth.sql?raw'
 import datos from './demo-datos.sql?raw'
 import esquema from '../../supabase/migrations/0001_rifas.sql?raw'
 import copias from '../../supabase/migrations/0003_copias.sql?raw'
+import permiso from '../../supabase/migrations/0004_permiso.sql?raw'
 import { llamar } from './motor'
 import type { Api } from './api'
 
 export async function crearDemo(): Promise<Api> {
   // Hay navegadores que no dejan guardar datos (modo incógnito, vista previa): ahí la demo vive en memoria.
   const opciones = import.meta.env.MODE === 'previa' ? { fsBundle: new Blob([Uint8Array.from(atob((await import('virtual:pglite-data')).default), c => c.charCodeAt(0))]) } : {}
-  const db = await PGlite.create('idb://rifa-demo-5', opciones).catch(() => PGlite.create(opciones))
+  const db = await PGlite.create('idb://rifa-demo-6', opciones).catch(() => PGlite.create(opciones))
   const listo = await db.query<{ ok: boolean }>(`select to_regclass('public.rifas') is not null ok`)
-  if (!listo.rows[0].ok) await db.transaction(async tx => { await tx.exec(base); await tx.exec(esquema); await tx.exec(copias); await tx.exec(datos) })
+  if (!listo.rows[0].ok) await db.transaction(async tx => { await tx.exec(base); await tx.exec(esquema); await tx.exec(copias); await tx.exec(permiso); await tx.exec(datos) })
 
   let uid = localStorage.getItem('demo-uid')
   const oyentes = new Set<(u: string | null) => void>()
