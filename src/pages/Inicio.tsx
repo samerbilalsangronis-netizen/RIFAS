@@ -10,6 +10,8 @@ import { bs, cifras, dinero, fecha, placa, whatsapp } from '../lib/util'
 import { Carretera } from '../components/Carretera'
 import { Cabecera, Pie } from '../components/Marco'
 import { Cargando, Placa } from '../components/ui'
+import ClickSpark from '../components/reactbits/ClickSpark'
+import { ScrollVelocity } from '../components/reactbits/ScrollVelocity'
 
 const DURACION = 5200
 
@@ -78,12 +80,22 @@ export default function Inicio() {
   return <>
     <main>
       <Portada rifa={rifa} muestra={muestra.current} />
+      {rifa.estado === 'activa' && tomados && <Franja rifa={rifa} tomados={tomados} />}
       {rifa.estado === 'sorteada' && rifa.ganador !== null && <section className="bg-via px-4 py-16 text-center text-white"><h2 className="titular text-6xl">Número ganador</h2><Placa className="mt-6 text-[min(40vw,14rem)]">{placa(rifa.ganador, rifa.total)}</Placa></section>}
       <Selector rifa={rifa} tomados={tomados} recargar={async () => { await Promise.all([recargar(), recargarRifa()]) }} />
       <Detalles rifa={rifa} />
     </main>
     <Pie>{rifa.whatsapp && <a className="btn btn-senal" href={whatsapp(rifa.whatsapp, 'Hola, tengo una pregunta sobre la rifa.')} target="_blank" rel="noreferrer">Escribir por WhatsApp</a>}</Pie>
   </>
+}
+
+/** Placas de números libres que aceleran con el scroll. Se eligen una vez para que la franja no salte al refrescar. */
+function Franja({ rifa, tomados }: { rifa: Rifa; tomados: Tomado[] }) {
+  const [nums] = useState(() => { const t = new Set(tomados.map(x => x[0])); const l = Array.from({ length: rifa.total }, (_, i) => i).filter(i => !t.has(i)); const paso = Math.max(1, Math.floor(l.length / 14)); return l.filter((_, i) => i % paso === 0).slice(0, 14) })
+  const ocupados = new Set(tomados.map(t => t[0])); const libres = nums.filter(n => !ocupados.has(n))
+  if (libres.length < 5) return null
+  return <div aria-hidden className="bg-asfalto py-5"><ScrollVelocity velocity={70} numCopies={4} draggable skewWithVelocity={12} scrollerClassName="!drop-shadow-none"
+    texts={[<span key="f" className="num inline-flex items-center gap-4 text-5xl leading-none tracking-normal text-senal sm:text-6xl"><span className="titular">Libres</span>{libres.map(n => <Placa key={n}>{placa(n, rifa.total)}</Placa>)}</span>]} /></div>
 }
 
 function Selector({ rifa, tomados, recargar }: { rifa: Rifa; tomados?: Tomado[]; recargar(): Promise<void> }) {
@@ -139,14 +151,14 @@ function Selector({ rifa, tomados, recargar }: { rifa: Rifa; tomados?: Tomado[];
             ref={el => { if (g === grupo && el?.parentElement) { const p = el.parentElement; if (el.offsetLeft < p.scrollLeft || el.offsetLeft + el.offsetWidth > p.scrollLeft + p.clientWidth) p.scrollLeft = el.offsetLeft - 60 } }}
             className={`num min-h-11 shrink-0 rounded-md px-3 text-xl transition-colors ${g === grupo ? 'bg-asfalto text-senal' : 'hover:bg-black/10'}`}>{placa(g * 100, rifa.total)}</button>)}
         </div>
-        <div className="grid grid-cols-5 gap-2 sm:grid-cols-10" aria-busy={!tomados}>
+        <ClickSpark sparkColor="#16181a" sparkSize={14} sparkRadius={38} sparkCount={10}><div className="grid grid-cols-5 gap-2 sm:grid-cols-10" aria-busy={!tomados}>
           {Array.from({ length: cuantos }, (_, i) => desde + i).map(x => {
             const t = mapa.get(x), sel = elegidos.includes(x)
             return <button key={x} disabled={!!t || !tomados || !abierta} aria-pressed={sel} aria-label={`${placa(x, rifa.total)}${t ? t[2] ? ', tuyo' : ', vendido' : ''}`} onClick={() => alternar(x)}
               className={`num min-h-12 rounded-md border-2 text-[1.45rem] leading-none transition-[background-color,color,transform] duration-150 ${t ? t[2] ? 'border-via bg-via text-white' : 'border-transparent bg-black/10 text-black/45 line-through decoration-2'
                 : sel ? '-rotate-3 scale-105 border-asfalto bg-asfalto text-senal' : 'border-asfalto bg-white hover:-translate-y-0.5 disabled:opacity-60'}`}>{placa(x, rifa.total)}</button>
           })}
-        </div>
+        </div></ClickSpark>
         <ul className="mt-5 flex flex-wrap gap-x-6 gap-y-2 text-[15px] font-semibold">
           {[['bg-white border-asfalto', 'Libre'], ['bg-asfalto border-asfalto', 'Elegido'], ['bg-black/10 border-transparent', 'Ya tiene dueño'], ['bg-via border-via', 'Tuyo']].map(([c, t]) => <li key={t} className="flex items-center gap-2"><span className={`h-5 w-7 rounded-sm border-2 ${c}`} />{t}</li>)}
         </ul>
