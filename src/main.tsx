@@ -1,6 +1,6 @@
 import { lazy, StrictMode, Suspense, type ReactNode } from 'react'
 import { createRoot } from 'react-dom/client'
-import { BrowserRouter, Link, Route, Routes } from 'react-router'
+import { BrowserRouter, Link, MemoryRouter, Route, Routes } from 'react-router'
 import '@fontsource/barlow/latin-400.css'
 import '@fontsource/barlow/latin-600.css'
 import '@fontsource/barlow/latin-700.css'
@@ -30,7 +30,7 @@ function Protegida({ admin, children }: { admin?: boolean; children: ReactNode }
 function App() {
   const { acceso } = useSesion()
   return <>
-    {esDemo && <p className="no-print bg-freno px-3 py-1.5 text-center text-[15px] font-semibold text-white">Modo demo: datos de prueba guardados solo en este navegador</p>}
+    {esDemo && <p className="no-print bg-freno px-3 py-1.5 text-center text-[15px] font-semibold text-white">Vista previa: precio y ventas de ejemplo</p>}
     <Suspense fallback={<Cargando />}><Routes>
       <Route path="/" element={<Inicio />} />
       <Route path="/mis-boletos" element={<Protegida><MisBoletos /></Protegida>} />
@@ -41,4 +41,6 @@ function App() {
     {acceso && <Acceso registro={acceso.registro} />}
   </>
 }
-createRoot(document.getElementById('root')!).render(<StrictMode><BrowserRouter><ProveedorAvisos><ProveedorSesion><App /></ProveedorSesion></ProveedorAvisos></BrowserRouter></StrictMode>)
+// La vista previa se abre desde una dirección ajena, así que no puede usar la barra del navegador.
+const Rutas = import.meta.env.MODE === 'previa' ? MemoryRouter : BrowserRouter
+createRoot(document.getElementById('root')!).render(<StrictMode><Rutas><ProveedorAvisos><ProveedorSesion><App /></ProveedorSesion></ProveedorAvisos></Rutas></StrictMode>)

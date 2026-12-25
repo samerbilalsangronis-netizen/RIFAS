@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react'
 import { useNavigate } from 'react-router'
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react'
 import { Shuffle, X } from 'lucide-react'
-import { FOTOS, VIDEO_INTRO } from '../config'
+import { CARRO, FOTOS, VIDEO_INTRO, VIDEO_SONIDO } from '../config'
 import { esDemo, rpc } from '../lib/api'
 import { useAccion, useAviso, useRpc, useSesion } from '../lib/hooks'
 import type { Rifa, Tomado } from '../lib/tipos'
@@ -56,7 +56,7 @@ function Portada({ rifa, muestra }: { rifa: Rifa; muestra: string }) {
       <div className="absolute inset-y-0 left-0 w-2/3 bg-gradient-to-r from-asfalto/75 to-transparent max-sm:hidden" />
       <motion.div className="absolute inset-x-0 bottom-0" initial={quieto ? false : { x: 160, skewX: -10, opacity: 0 }} animate={{ x: 0, skewX: 0, opacity: 1 }} transition={{ duration: .7, delay: .15, ease: [.15, .9, .2, 1] }}>
         <div className="mx-auto max-w-7xl px-4 pb-8 sm:px-8 sm:pb-12">
-          <h1 className="titular max-w-[9ch] text-[clamp(4.2rem,17vw,9rem)] lg:text-[min(9.6vw,18svh,10rem)] text-senal">{rifa.titulo}</h1>
+          <h1 className="titular max-w-[10ch] text-[clamp(4.2rem,17vw,9rem)] lg:text-[min(9.6vw,18svh,10rem)] text-senal">{rifa.titulo}</h1>
           <p className="mt-4 max-w-[34ch] text-xl sm:text-2xl">{rifa.premio}. {rifa.total.toLocaleString('es-VE')} números, un ganador.</p>
           <div className="mt-6 flex flex-wrap items-center gap-x-8 gap-y-5">
             <a href="#numeros" className="btn btn-senal !min-h-14 !px-8 !text-2xl">{rifa.estado === 'activa' ? 'Elegir mi número' : 'Ver los números'}</a>
@@ -86,6 +86,7 @@ export default function Inicio() {
       {rifa.estado === 'sorteada' && rifa.ganador !== null && <section className="bg-via px-4 py-16 text-center text-white"><h2 className="titular text-6xl">Número ganador</h2><Placa className="mt-6 text-[min(40vw,14rem)]">{placa(rifa.ganador, rifa.total)}</Placa></section>}
       <Selector rifa={rifa} tomados={tomados} recargar={async () => { await Promise.all([recargar(), recargarRifa()]) }} />
       <Premio rifa={rifa} />
+      <Sonido />
       <Detalles rifa={rifa} />
     </main>
     <Pie>{rifa.whatsapp && <a className="btn btn-senal" href={whatsapp(rifa.whatsapp, 'Hola, tengo una pregunta sobre la rifa.')} target="_blank" rel="noreferrer">Escribir por WhatsApp</a>}</Pie>
@@ -181,10 +182,32 @@ function Selector({ rifa, tomados, recargar }: { rifa: Rifa; tomados?: Tomado[];
 
 function Premio({ rifa }: { rifa: Rifa }) {
   return <section className="overflow-hidden bg-asfalto py-16 text-white sm:py-24">
-    <h2 className="titular mx-auto max-w-7xl px-4 text-[clamp(3.4rem,10vw,8rem)] sm:px-8">{rifa.premio}</h2>
+    <div className="mx-auto max-w-7xl px-4 sm:px-8">
+      <h2 className="titular text-[clamp(4rem,14vw,11rem)] text-senal">{CARRO}</h2>
+      <p className="num mt-3 text-2xl sm:text-4xl">{rifa.premio}</p>
+    </div>
     <ul tabIndex={0} aria-label="Fotos del premio" className="mt-9 flex snap-x snap-mandatory gap-3 overflow-x-auto px-4 pb-4 [scrollbar-color:var(--color-senal)_transparent] sm:gap-5 sm:px-[max(2rem,calc((100vw-80rem)/2+2rem))]">
       {FOTOS.map(f => <li key={f.src} className="w-[74vw] max-w-[25rem] shrink-0 snap-center"><img src={f.src} alt={f.alt} width={1079} height={1920} loading="lazy" decoding="async" className="aspect-[4/5] w-full rounded-lg object-cover object-[50%_78%]" /></li>)}
     </ul></section>
+}
+
+/** El video solo corre mientras se ve, para no gastar datos ni batería. */
+function Sonido() {
+  const quieto = useReducedMotion(); const ref = useRef<HTMLVideoElement>(null)
+  useEffect(() => {
+    const v = ref.current; if (!v || quieto) return
+    const o = new IntersectionObserver(([e]) => { if (e.isIntersecting) v.play().catch(() => {}); else v.pause() }, { threshold: .25 })
+    o.observe(v); return () => o.disconnect()
+  }, [quieto])
+  return <section className="overflow-hidden bg-[#0b0630] text-white">
+    <div className="mx-auto grid max-w-7xl items-center gap-10 sm:px-8 md:grid-cols-[1fr_minmax(0,27rem)] md:gap-16 md:py-20">
+      <div className="px-4 pt-14 sm:px-0 md:order-none md:pt-0">
+        <h2 className="titular text-[clamp(4rem,11vw,9rem)]">Con todo y sonido</h2>
+        <p className="mt-6 max-w-[36ch] text-xl sm:text-2xl">El equipo que ves en la maleta va incluido en el premio, con sus luces. Quien gane se lo lleva completo.</p>
+        <a href="#numeros" className="btn btn-senal mt-8 !min-h-14 !px-8 !text-2xl">Elegir mi número</a>
+      </div>
+      <video ref={ref} src={VIDEO_SONIDO.src} poster={VIDEO_SONIDO.poster} width={576} height={1024} muted loop playsInline preload="none" aria-label="La maleta del carro se abre y muestra las cornetas encendidas con luces azules" className="aspect-[4/5] w-full object-cover object-[50%_40%] sm:rounded-lg" />
+    </div></section>
 }
 
 function Detalles({ rifa }: { rifa: Rifa }) {
@@ -192,7 +215,7 @@ function Detalles({ rifa }: { rifa: Rifa }) {
     <div className="grid gap-14 lg:grid-cols-[1fr_1.2fr] lg:gap-24">
       <div>
         <h2 className="titular text-6xl sm:text-7xl">El sorteo</h2>
-        {rifa.fecha_sorteo && <p className="num mt-6 text-4xl">{fecha(rifa.fecha_sorteo)}</p>}
+        <p className="num mt-6 text-4xl">{rifa.fecha_sorteo ? fecha(rifa.fecha_sorteo) : 'Fecha por anunciar'}</p>
         {rifa.loteria && <p className="mt-2 text-lg">{rifa.loteria}</p>}
         {rifa.descripcion && <p className="mt-5 max-w-[48ch] whitespace-pre-line text-gris">{rifa.descripcion}</p>}
       </div>
