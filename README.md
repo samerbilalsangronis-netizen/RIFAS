@@ -1,0 +1,39 @@
+# La rifa
+
+Página para vender los números de una rifa: el cliente se registra, aparta su número al instante, paga completo o abona, y sube el comprobante. El organizador lo maneja todo desde `/panel`.
+
+Vite + React + Tailwind, con Supabase (base de datos, cuentas y comprobantes).
+
+## Probar
+
+```bash
+npm install
+npm run dev     # sin llaves de Supabase arranca en modo demo
+npm test        # reglas de la rifa contra un Postgres real
+```
+
+Modo demo: `cliente@demo.com` o `admin@demo.com`, clave `demo1234`. Los datos viven solo en ese navegador.
+
+## Publicar
+
+1. **Supabase**: crea un proyecto vacío. En *SQL Editor* ejecuta, en orden, `supabase/migrations/0001_rifas.sql` y `0002_comprobantes.sql`.
+2. **Vercel**: importa este repo y agrega `VITE_SUPABASE_URL` y `VITE_SUPABASE_ANON_KEY` (Supabase → *Settings → API*). Nunca pongas aquí la llave `service_role`.
+3. En Supabase, *Authentication → URL Configuration*, pon la dirección de Vercel en *Site URL* y en *Redirect URLs*.
+4. El correo de prueba de Supabase envía muy pocos mensajes por hora. Antes de abrir al público configura un SMTP propio, o desactiva *Confirm email*.
+5. Regístrate en la página con el correo del organizador y conviértelo en administrador desde *SQL Editor*:
+   ```sql
+   insert into public.admins (user_id) select id from auth.users where email = 'correo@del-organizador.com';
+   ```
+6. Entra a `/panel` → *Ajustes*: crea la rifa y los métodos de pago.
+
+## Reglas
+
+- Un número solo puede tener un dueño: lo garantiza la clave primaria `(rifa, número)`, no la pantalla.
+- Un apartado sin pago vence a las horas configuradas y vuelve a la venta. Con pago en revisión o abono, ya no vence.
+- Si se rechaza un pago, el cliente recupera el plazo completo.
+- Los clientes nunca ven de quién es un número ajeno.
+- Al registrar el ganador la rifa queda congelada.
+
+## Video de la intro
+
+Va en `public/media/` y se activa en `src/config.ts`. Sin video se muestra una carretera animada.

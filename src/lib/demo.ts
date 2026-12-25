@@ -1,0 +1,53 @@
+import { PGlite } from '@electric-sql/pglite'
+import base from './demo-auth.sql?raw'
+import datos from './demo-datos.sql?raw'
+import esquema from '../../supabase/migrations/0001_rifas.sql?raw'
+import { llamar } from './motor'
+import type { Api } from './api'
+
+export async function crearDemo(): Promise<Api> {
+  const db = await PGlite.create('idb://rifa-demo-1')
+  const listo = await db.query<{ ok: boolean }>(`select to_regclass('public.rifas') is not null ok`)
+  if (!listo.rows[0].ok) await db.transaction(async tx => { await tx.exec(base); await tx.exec(esquema); await tx.exec(datos) })
+
+  let uid = localStorage.getItem('demo-uid')
+  const oyentes = new Set<(u: string | null) => void>()
+  const poner = (u: string | null) => {
+    uid = u
+    if (u) localStorage.setItem('demo-uid', u); else localStorage.removeItem('demo-uid')
+    oyentes.forEach(f => f(u))
+  }
+  return {
+    demo: true,
+    rpc: (fn, args) => llamar(db, uid, fn, args),
+    async usuario() { return uid },
+    alCambiarSesion(cb) { oyentes.add(cb); return () => oyentes.delete(cb) },
+    async entrar(correo, clave) {
+      const r = await db.query<{ id: string }>('select id from auth.users where email = $1 and clave = $2', [correo.toLowerCase(), clave])
+      if (!r.rows[0]) throw new Error('El correo o la clave no coinciden.')
+      poner(r.rows[0].id)
+    },
+    async registrar({ correo, clave, ...meta }) {
+      const ya = await db.query('select 1 from auth.users where email = $1', [correo.toLowerCase()])
+      if (ya.rows.length) throw new Error('Ese correo ya tiene cuenta. Inicia sesión.')
+      const r = await db.query<{ id: string }>('insert into auth.users (email, clave, raw_user_meta_data) values ($1, $2, $3) returning id', [correo.toLowerCase(), clave, meta])
+      poner(r.rows[0].id)
+      return true
+    },
+    async salir() { poner(null) },
+    async recuperar() { throw new Error('En modo demo no se envían correos.') },
+    async cambiarClave(clave) { await db.query('update auth.users set clave = $1 where id = $2', [clave, uid]) },
+    async subir(archivo) {
+      const datos = await new Promise<string>((ok, mal) => {
+        const f = new FileReader(); f.onload = () => ok(f.result as string); f.onerror = () => mal(new Error('No se pudo leer el archivo.')); f.readAsDataURL(archivo)
+      })
+      const ruta = `${uid}/${crypto.randomUUID()}`
+      await db.query('insert into auth.archivos values ($1, $2)', [ruta, datos])
+      return ruta
+    },
+    async verArchivo(ruta) {
+      const r = await db.query<{ datos: string }>('select datos from auth.archivos where ruta = $1', [ruta])
+      return r.rows[0]?.datos ?? ''
+    },
+  }
+}
