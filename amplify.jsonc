@@ -1,0 +1,11 @@
+{
+  // Publicación en AWS Amplify. Las variables de entorno no van aquí: se ponen en la consola.
+  "name": "rifa",
+  "deploy": {
+    "install": "npm ci",
+    "build": "npm run build",
+    "output_directory": "dist"
+  },
+  // Todas las direcciones (/panel, /recibo/…) las resuelve la misma página.
+  "spa_fallback": "/index.html"
+}

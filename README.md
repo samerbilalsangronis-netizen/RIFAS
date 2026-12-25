@@ -17,8 +17,11 @@ Modo demo: `cliente@demo.com` o `admin@demo.com`, clave `demo1234`. Los datos vi
 ## Publicar
 
 1. **Supabase**: crea un proyecto vacío. En *SQL Editor* ejecuta, en orden, `supabase/migrations/0001_rifas.sql` y `0002_comprobantes.sql`.
-2. **Vercel**: importa este repo y agrega `VITE_SUPABASE_URL` y `VITE_SUPABASE_ANON_KEY` (Supabase → *Settings → API*). Nunca pongas aquí la llave `service_role`.
-3. En Supabase, *Authentication → URL Configuration*, pon la dirección de Vercel en *Site URL* y en *Redirect URLs*.
+2. **AWS Amplify**: en la consola crea una app desde GitHub y elige este repo y su rama. `amplify.jsonc` ya trae los comandos, la carpeta y la regla de direcciones. En las variables de entorno de *production* agrega `VITE_SUPABASE_URL` y `VITE_SUPABASE_ANON_KEY` (Supabase → *Settings → API*) y vuelve a publicar.
+   - Nunca pongas la llave `service_role`, ni ningún secreto con el prefijo `VITE_`: todo lo que lleva ese prefijo queda visible para quien abra la página.
+   - Sin esas dos variables la página sale en modo demo, con datos falsos. Compruébalo antes de compartir el enlace.
+   - Si la consola te lleva al Amplify Hosting anterior, no lee `amplify.jsonc`: indica `dist` como carpeta de salida y agrega la regla de aplicación de una sola página en *Rewrites and redirects*.
+3. En Supabase, *Authentication → URL Configuration*, pon la dirección de Amplify en *Site URL*, y esa misma dirección terminada en `/**` en *Redirect URLs*.
 4. El correo de prueba de Supabase envía muy pocos mensajes por hora. Antes de abrir al público configura un SMTP propio, o desactiva *Confirm email*.
 5. Regístrate en la página con el correo del organizador y conviértelo en administrador desde *SQL Editor*:
    ```sql
