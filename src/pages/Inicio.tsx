@@ -80,7 +80,7 @@ export default function Inicio() {
   return <>
     <main>
       <Portada rifa={rifa} muestra={muestra} />
-      {!rifa ? <section id="numeros" className="min-h-[60svh] bg-senal"><Cargando /></section> : <>
+      {!rifa ? <section id="numeros" className="min-h-[60svh] bg-senal"><Cargando>{esDemo ? 'Preparando los números de prueba. La primera vez puede tardar unos segundos…' : undefined}</Cargando></section> : <>
       {rifa.estado === 'activa' && tomados && <Franja rifa={rifa} tomados={tomados} />}
       {rifa.estado === 'sorteada' && rifa.ganador !== null && <section className="bg-via px-4 py-16 text-center text-white"><h2 className="titular text-6xl">Número ganador</h2><Placa className="mt-6 text-[min(40vw,14rem)]">{placa(rifa.ganador, rifa.total)}</Placa></section>}
       <Selector rifa={rifa} tomados={tomados} recargar={async () => { await Promise.all([recargar(), recargarRifa()]) }} />

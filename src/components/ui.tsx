@@ -25,4 +25,4 @@ export function Barra({ pagado, revision = 0, total }: { pagado: number; revisio
   return <div className="flex h-2.5 overflow-hidden rounded-sm bg-[#d5d9dc]" role="img" aria-label={`Pagado ${Math.round(pagado / total * 100)} por ciento`}>
     <div className="bg-via" style={{ width: `${pagado / total * 100}%` }} /><div className="curvas" style={{ width: `${revision / total * 100}%`, backgroundSize: 'auto' }} /></div>
 }
-export const Cargando = () => <p className="py-16 text-center text-gris" role="status">Cargando…</p>
+export const Cargando = ({ children = 'Cargando…' }: { children?: ReactNode }) => <p className="px-4 py-16 text-center text-gris" role="status">{children}</p>

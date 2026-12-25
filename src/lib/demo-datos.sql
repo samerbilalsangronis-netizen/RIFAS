@@ -1,6 +1,6 @@
 -- Datos inventados para el modo demo.
-insert into public.rifas (titulo, premio, descripcion, total, precio, abono_minimo, tasa_bs, horas_apartado, max_por_cliente, fecha_sorteo, loteria, whatsapp, estado)
-values ('Gánate El Bandolero', 'Chevrolet Corsa 1.6 con todo su sonido', 'Un solo premio y un solo ganador.',
+insert into public.rifas (id, titulo, premio, descripcion, total, precio, abono_minimo, tasa_bs, horas_apartado, max_por_cliente, fecha_sorteo, loteria, whatsapp, estado)
+values ('00000000-0000-4000-8000-000000000001', 'Gánate El Bandolero', 'Chevrolet Corsa 1.6 con todo su sonido', 'Un solo premio y un solo ganador.',
   1000, 10, 2, null, 24, 30, null, '', '', 'activa');
 insert into public.metodos_pago (nombre, detalle, orden) values
   ('Pago móvil', E'Banco: (por configurar)\nTeléfono: (por configurar)\nCédula: (por configurar)', 1),

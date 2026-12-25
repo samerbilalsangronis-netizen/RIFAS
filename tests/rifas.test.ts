@@ -1,4 +1,4 @@
-import { readFileSync } from 'node:fs'
+import { readFileSync, writeFileSync } from 'node:fs'
 import { PGlite } from '@electric-sql/pglite'
 import { beforeEach, expect, test } from 'vitest'
 import { llamar } from '../src/lib/motor'
@@ -153,6 +153,10 @@ test('la copia trae todo y recuerda cuándo se hizo', async () => {
 test('los datos del modo demo cargan', async () => {
   await db.exec('delete from eventos; delete from rifas')
   await db.exec(leer('src/lib/demo-datos.sql'))
+  const r = await llamar<any>(db, null, 'rifa_actual'), portada = { rifa_actual: { ...r, creado: '2026-01-01T00:00:00+00:00' }, numeros_tomados: await llamar(db, null, 'numeros_tomados', { p_rifa: r.id }) }
+  const archivo = new URL('../src/lib/demo-portada.json', import.meta.url)
+  if (process.env.ACTUALIZAR_PORTADA) writeFileSync(archivo, JSON.stringify(portada))
+  expect(JSON.parse(readFileSync(archivo, 'utf8'))).toEqual(portada) // si falla: ACTUALIZAR_PORTADA=1 npm test
   expect(await llamar(db, null, 'rifa_actual')).toMatchObject({ tomados: 380, total: 1000 })
   expect((await db.query<any>(`select count(*)::int n from pagos where estado = 'aprobado' and recibo is null`)).rows[0].n).toBe(0)
 })

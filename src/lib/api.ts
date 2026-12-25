@@ -73,4 +73,11 @@ export const api: Promise<Api> = esDemo
   ? import('./demo').then(m => m.crearDemo())
   : import('@supabase/supabase-js').then(m => real(m.createClient(url!, key!)))
 
-export const rpc = async <T,>(fn: string, args?: Record<string, unknown>) => (await api).rpc<T>(fn, args)
+/** La demo tarda en armar su base: mientras tanto la portada muestra los datos iniciales, y al terminar todo se vuelve a leer. */
+let preparando = esDemo
+if (esDemo) void api.then(() => { preparando = false; document.dispatchEvent(new Event('visibilitychange')) }, () => { preparando = false })
+
+export const rpc = async <T,>(fn: string, args?: Record<string, unknown>) => {
+  if (preparando && (fn === 'rifa_actual' || fn === 'numeros_tomados')) return (await import('./demo-portada.json')).default[fn] as T
+  return (await api).rpc<T>(fn, args)
+}

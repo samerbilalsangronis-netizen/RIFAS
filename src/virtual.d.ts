@@ -1,1 +1,1 @@
-declare module 'virtual:pglite-data' { const datos: string; export default datos }
+declare module 'virtual:pglite' { export const datos: string, wasm: string }
