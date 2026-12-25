@@ -17,18 +17,22 @@ export const whatsapp = (tel: string, texto: string) => {
   return `https://wa.me/${t}?text=${encodeURIComponent(texto)}`
 }
 
-export function bajarCsv(nombre: string, filas: (string | number)[][]) {
+export function bajar(b: Blob, nombre: string) {
+  const a = document.createElement('a')
+  a.href = URL.createObjectURL(b); a.download = nombre; a.click()
+  setTimeout(() => URL.revokeObjectURL(a.href), 60000)
+}
+
+export function textoCsv(filas: (string | number)[][]) {
   // Excel ejecuta celdas que empiezan con = + - @; se neutralizan porque estos datos los escriben los clientes.
   const celda = (v: string | number) => {
     let s = typeof v === 'number' ? String(v).replace('.', ',') : v
     if (typeof v === 'string' && /^[=+\-@\t\r]/.test(s)) s = "'" + s
     return `"${s.replace(/"/g, '""')}"`
   }
-  const a = document.createElement('a')
-  a.href = URL.createObjectURL(new Blob(['\ufeff' + filas.map(f => f.map(celda).join(';')).join('\r\n')], { type: 'text/csv;charset=utf-8' }))
-  a.download = nombre + '.csv'; a.click()
-  setTimeout(() => URL.revokeObjectURL(a.href), 5000)
+  return '\ufeff' + filas.map(f => f.map(celda).join(';')).join('\r\n')
 }
+export const bajarCsv = (nombre: string, filas: (string | number)[][]) => bajar(new Blob([textoCsv(filas)], { type: 'text/csv;charset=utf-8' }), nombre + '.csv')
 
 /** Las fotos de teléfono pesan mucho: se reducen antes de subir. */
 export async function prepararComprobante(f: File): Promise<Blob> {

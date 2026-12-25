@@ -3,7 +3,9 @@
   "private": true,
   "version": "1.0.0",
   "type": "module",
-  "engines": { "node": ">=22.12" },
+  "engines": {
+    "node": ">=22.12"
+  },
   "scripts": {
     "dev": "vite",
     "build": "tsc --noEmit && vite build",
@@ -16,6 +18,7 @@
     "@fontsource/barlow": "^5.3.1",
     "@fontsource/barlow-condensed": "^5.3.1",
     "@supabase/supabase-js": "^2.121.0",
+    "client-zip": "^2.6.0",
     "lucide-react": "^1.96.0",
     "motion": "^15.0.3",
     "qrcode-generator": "^2.0.4",

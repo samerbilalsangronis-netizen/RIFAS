@@ -1,4 +1,5 @@
 import { Copy, Download, Printer } from 'lucide-react'
+import { Copia } from '../../components/Copia'
 import { rpc } from '../../lib/api'
 import { useAccion } from '../../lib/hooks'
 import type { Boleto, Cliente, Pago } from '../../lib/tipos'
@@ -20,5 +21,6 @@ export function Reportes({ rifa, resumen: r }: Seccion) {
     <p className="mb-6 text-lg">{rifa.titulo}, al {fecha(new Date().toISOString())}: <b>{dinero(r.cobrado)}</b> cobrado, <b>{dinero(r.por_cobrar)}</b> por cobrar, <b>{r.total - r.disponibles}</b> números tomados y <b>{r.disponibles}</b> libres.</p>
     <div className="no-print mb-8 flex flex-wrap gap-3">{([['Números vendidos', boletos], ['Pagos', pagos], ['Clientes', clientes]] as const).map(([t, f]) => <button key={t} className="btn btn-negro btn-chico" disabled={ocupado} onClick={() => correr(f)}><Download className="size-4" />{t} (Excel)</button>)}
       <button className="btn btn-linea btn-chico" disabled={ocupado} onClick={() => correr(async () => navigator.clipboard.writeText(`Números disponibles de ${rifa.titulo}:\n${(await libres()).join(' ')}`), 'Lista de disponibles copiada. Pégala en WhatsApp.')}><Copy className="size-4" />Copiar disponibles</button><button className="btn btn-linea btn-chico" onClick={() => print()}><Printer className="size-4" />Imprimir</button></div>
+    <Copia />
     <div className="grid items-start gap-6 xl:grid-cols-2"><Barras titulo="Cobrado por método" filas={r.por_metodo.map(m => ({ n: m.metodo, v: m.monto, extra: m.pagos === 1 ? '1 pago' : `${m.pagos} pagos` }))} /><Barras titulo="Cobrado por día" filas={r.por_dia.map(d => ({ n: fecha(d.dia + 'T12:00:00', false), v: d.monto }))} /></div></>
 }

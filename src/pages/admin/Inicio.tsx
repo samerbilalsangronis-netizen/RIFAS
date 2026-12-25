@@ -1,4 +1,5 @@
 import { Link } from 'react-router'
+import { AvisoCopia } from '../../components/Copia'
 import type { Evento } from '../../lib/tipos'
 import { dinero, fecha } from '../../lib/util'
 import type { Seccion } from './Panel'
@@ -8,6 +9,7 @@ export function Inicio({ rifa, resumen: r, eventos }: Seccion & { eventos: Event
   return <>
     <h1 className="titular text-6xl">{rifa.titulo}</h1>
     {r.pagos_pendientes > 0 && <Link to="/panel/pagos" className="mt-6 flex flex-wrap items-center justify-between gap-4 rounded-lg bg-senal p-5"><span className="text-lg font-semibold">{r.pagos_pendientes === 1 ? 'Hay 1 pago' : `Hay ${r.pagos_pendientes} pagos`} por revisar: {dinero(r.en_revision)}</span><span className="btn btn-negro">Revisar pagos</span></Link>}
+    {r.cobrado > 0 && <AvisoCopia />}
     <section className="mt-6 rounded-lg bg-white p-5 sm:p-7">
       <div className="flex flex-wrap items-end justify-between gap-6"><p><span className="num block text-7xl leading-none">{dinero(r.cobrado)}</span><span className="text-gris">cobrado de {dinero(rifa.total * rifa.precio)}</span></p>
         <p className="sm:text-right"><span className="num block text-4xl leading-none">{dinero(r.por_cobrar)}</span><span className="text-gris">por cobrar de números tomados</span></p></div>

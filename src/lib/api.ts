@@ -16,6 +16,7 @@ export interface Api {
   cambiarClave(clave: string): Promise<void>
   subir(archivo: Blob): Promise<string>
   verArchivo(ruta: string): Promise<string>
+  bajarArchivo(ruta: string): Promise<Blob>
 }
 
 const url = import.meta.env.VITE_SUPABASE_URL as string | undefined
@@ -60,6 +61,10 @@ function real(sb: SupabaseClient): Api {
     async verArchivo(ruta) {
       const { data, error } = await sb.storage.from('comprobantes').createSignedUrl(ruta, 600)
       fallo(error); return data!.signedUrl
+    },
+    async bajarArchivo(ruta) {
+      const { data, error } = await sb.storage.from('comprobantes').download(ruta)
+      fallo(error); return data!
     },
   }
 }

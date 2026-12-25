@@ -14,3 +14,8 @@ export interface Resumen { total: number; disponibles: number; pagados: number; 
 export interface DatosRecibo { id: string; recibo: number; monto: number; metodo: string; fecha: string; nombre: string; rifa: string; premio: string; total: number; fecha_sorteo: string | null; loteria: string
   /** `vigente` es false si el número se liberó después; entonces no hay saldo. */
   numeros: { numero: number; monto: number; saldo: number | null; vigente: boolean }[] }
+/** Tablas tal como están en la base. */
+export interface Copia { fecha: string; rifas: Rifa[]; clientes: { id: string; nombre: string; telefono: string; cedula: string; correo: string; creado: string }[]
+  boletos: { rifa_id: string; numero: number; cliente_id: string; precio: number; abonado: number; origen: string; creado: string }[]
+  pagos: { id: string; rifa_id: string; cliente_id: string; monto: number; metodo: string; referencia: string; comprobante: string | null; estado: string; motivo: string; origen: string; creado: string; recibo: number | null }[]
+  pago_boletos: { pago_id: string; numero: number; monto: number }[] }

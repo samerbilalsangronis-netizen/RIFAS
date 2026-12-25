@@ -2,15 +2,16 @@ import { PGlite } from '@electric-sql/pglite'
 import base from './demo-auth.sql?raw'
 import datos from './demo-datos.sql?raw'
 import esquema from '../../supabase/migrations/0001_rifas.sql?raw'
+import copias from '../../supabase/migrations/0003_copias.sql?raw'
 import { llamar } from './motor'
 import type { Api } from './api'
 
 export async function crearDemo(): Promise<Api> {
   // Hay navegadores que no dejan guardar datos (modo incógnito, vista previa): ahí la demo vive en memoria.
   const opciones = import.meta.env.MODE === 'previa' ? { fsBundle: new Blob([Uint8Array.from(atob((await import('virtual:pglite-data')).default), c => c.charCodeAt(0))]) } : {}
-  const db = await PGlite.create('idb://rifa-demo-4', opciones).catch(() => PGlite.create(opciones))
+  const db = await PGlite.create('idb://rifa-demo-5', opciones).catch(() => PGlite.create(opciones))
   const listo = await db.query<{ ok: boolean }>(`select to_regclass('public.rifas') is not null ok`)
-  if (!listo.rows[0].ok) await db.transaction(async tx => { await tx.exec(base); await tx.exec(esquema); await tx.exec(datos) })
+  if (!listo.rows[0].ok) await db.transaction(async tx => { await tx.exec(base); await tx.exec(esquema); await tx.exec(copias); await tx.exec(datos) })
 
   let uid = localStorage.getItem('demo-uid')
   const oyentes = new Set<(u: string | null) => void>()
@@ -19,6 +20,7 @@ export async function crearDemo(): Promise<Api> {
     if (u) localStorage.setItem('demo-uid', u); else localStorage.removeItem('demo-uid')
     oyentes.forEach(f => f(u))
   }
+  const verArchivo = async (ruta: string) => (await db.query<{ datos: string }>('select datos from auth.archivos where ruta = $1', [ruta])).rows[0]?.datos ?? ''
   return {
     demo: true,
     rpc: (fn, args) => llamar(db, uid, fn, args),
@@ -47,9 +49,11 @@ export async function crearDemo(): Promise<Api> {
       await db.query('insert into auth.archivos values ($1, $2)', [ruta, datos])
       return ruta
     },
-    async verArchivo(ruta) {
-      const r = await db.query<{ datos: string }>('select datos from auth.archivos where ruta = $1', [ruta])
-      return r.rows[0]?.datos ?? ''
+    verArchivo,
+    async bajarArchivo(ruta) {
+      const [, tipo, b64, datos] = /^data:([^;,]+)[^,]*?(;base64)?,(.*)$/s.exec(await verArchivo(ruta)) ?? []
+      if (!tipo) throw new Error('No se encontró el archivo.')
+      return new Blob([b64 ? Uint8Array.from(atob(datos), c => c.charCodeAt(0)) : decodeURIComponent(datos)], { type: tipo })
     },
   }
 }

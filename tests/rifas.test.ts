@@ -17,7 +17,7 @@ const vender = (u: string, nums: number[], monto: number) => llamar(db, u, 'admi
 
 beforeEach(async () => {
   db = await PGlite.create()
-  await db.exec(leer('src/lib/demo-auth.sql')); await db.exec(leer('supabase/migrations/0001_rifas.sql'))
+  await db.exec(leer('src/lib/demo-auth.sql')); await db.exec(leer('supabase/migrations/0001_rifas.sql')); await db.exec(leer('supabase/migrations/0003_copias.sql'))
   ana = await usuario('ana@x.com', 'Ana'); beto = await usuario('beto@x.com', 'Beto'); admin = await usuario('admin@x.com', 'Jefe')
   await db.query('insert into admins (user_id) values ($1)', [admin])
   rifa = await llamar(db, admin, 'admin_guardar_rifa', { p: { titulo: 'Carro', premio: 'Carro', total: 1000, precio: 10, abono_minimo: 2, horas_apartado: 24, max_por_cliente: 5, estado: 'activa' } })
@@ -84,7 +84,7 @@ test('un cliente no puede usar nada del panel ni leer tablas', async () => {
     await expect(llamar(db, ana, f, args), f).rejects.toThrow('Solo el administrador')
     await expect(llamar(db, null, f, args), f).rejects.toThrow('permission denied')
   }
-  for (const t of ['clientes', 'pagos', 'boletos', 'eventos', 'admins'])
+  for (const t of ['clientes', 'pagos', 'boletos', 'eventos', 'admins', 'copias'])
     await expect(db.transaction(async tx => { await tx.exec('set local role authenticated'); await tx.query(`select * from public.${t}`) })).rejects.toThrow('permission denied')
   await expect(llamar(db, ana, 'liberar_vencidos', { p_rifa: rifa })).rejects.toThrow()
 })
@@ -128,6 +128,17 @@ test('recibos: solo de pagos aprobados, numerados, con el saldo de ese momento y
   expect((await ver(a)).numeros[0].vigente).toBe(false)
   const r = await pagar(ana, [await apartar(ana, [50]).then(() => 50)], 10); await revisar(r, false)
   expect(await ver(r)).toBeNull()
+})
+test('la copia trae todo y recuerda cuándo se hizo', async () => {
+  await apartar(ana, [976]); const id = await pagar(ana, [976], 4); await revisar(id, true)
+  expect(await llamar(db, admin, 'admin_ultima_copia')).toEqual({ datos: null, completa: null })
+  const c = await llamar<any>(db, admin, 'admin_copia')
+  expect(c.boletos).toMatchObject([{ numero: 976, abonado: 4 }])
+  expect(c.pagos).toMatchObject([{ id, comprobante: `${ana}/x`, recibo: 1 }])
+  expect(c.pago_boletos).toEqual([{ pago_id: id, numero: 976, monto: 4 }])
+  expect(c.clientes.map((x: any) => x.nombre)).toContain('Ana')
+  await llamar(db, admin, 'admin_copia_lista', { p_completa: false })
+  expect(await llamar(db, admin, 'admin_ultima_copia')).toMatchObject({ datos: expect.any(String), completa: null })
 })
 test('los datos del modo demo cargan', async () => {
   await db.exec('delete from eventos; delete from rifas')

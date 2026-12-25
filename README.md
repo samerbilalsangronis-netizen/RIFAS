@@ -16,7 +16,7 @@ Modo demo: `cliente@demo.com` o `admin@demo.com`, clave `demo1234`. Los datos vi
 
 ## Publicar
 
-1. **Supabase**: crea un proyecto vacío. En *SQL Editor* ejecuta, en orden, `supabase/migrations/0001_rifas.sql` y `0002_comprobantes.sql`.
+1. **Supabase**: crea un proyecto vacío. En *SQL Editor* ejecuta, en orden, `supabase/migrations/0001_rifas.sql`, `0002_comprobantes.sql` y `0003_copias.sql`.
 2. **AWS Amplify**: en la consola crea una app desde GitHub y elige este repo y su rama. `amplify.jsonc` ya trae los comandos, la carpeta y la regla de direcciones. En las variables de entorno de *production* agrega `VITE_SUPABASE_URL` y `VITE_SUPABASE_ANON_KEY` (Supabase → *Settings → API*) y vuelve a publicar.
    - Nunca pongas la llave `service_role`, ni ningún secreto con el prefijo `VITE_`: todo lo que lleva ese prefijo queda visible para quien abra la página.
    - Sin esas dos variables la página sale en modo demo, con datos falsos. Compruébalo antes de compartir el enlace.
@@ -37,6 +37,10 @@ Modo demo: `cliente@demo.com` o `admin@demo.com`, clave `demo1234`. Los datos vi
 - Cada pago aprobado genera un recibo numerado. Su QR abre `/recibo/…`, que muestra los datos reales del pago a quien tenga el enlace (sin teléfono, cédula ni referencia).
 - Los clientes nunca ven de quién es un número ajeno.
 - Al registrar el ganador la rifa queda congelada.
+
+## Copias
+
+*Panel → Reportes → Descargar copia completa* baja un `.zip` con todo, comprobantes incluidos. El plan gratis de Supabase no hace copias y limita la descarga a 5 GB al mes: si hay muchos comprobantes, usa a diario *Solo datos* y la completa cada semana. La copia no trae las claves de los clientes: si hubiera que reconstruir la base en otro proyecto, cada uno tendría que crear su cuenta otra vez y habría que enlazarla con sus números.
 
 ## Video de la intro
 
